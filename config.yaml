@@ -52,8 +52,8 @@ sniffer:
       override-destination: true
 
 # DNS используется, когда для Google или AI выбран выход «Перевал (DNS)»
-# (type: direct). Пока группа смотрит в туннель (Подписка 1/2, Amnezia,
-# Автовыбор), имя домена уезжает на удалённый сервер и этот блок не
+# (type: direct). Пока группа смотрит в туннель (Подписка 1/2, Amnezia),
+# имя домена уезжает на удалённый сервер и этот блок не
 # участвует. Когда выбран «Перевал (DNS)», mihomo резолвит домены нейросетей
 # и Google через DNS Перевала (153.80.200.170) и соединяется с его SNI-прокси
 # напрямую. В остальных группах этого выхода нет: без записи в
@@ -88,12 +88,12 @@ x-templates:
   # Группа: компактный ручной выбор из верхнеуровневых выходов.
   select: &select
     type: select
-    proxies: [Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia, Автовыбор, DIRECT]
+    proxies: [Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia, DIRECT]
 
   # Подписка: общие поля, различаются только url, path и префикс имён.
   # Автопроверки провайдеров отключены: ~75 узлов, проверяемых пачкой с двух
   # LXC, сами нажимают сигнал ТСПУ «больше трёх параллельных TLS к одному
-  # имени». Задержка узлов — вручную из панели; автоматика только в «Автовыбор».
+  # имени». Задержка и выбор узлов — вручную из панели.
   provider: &provider
     type: http
     interval: 3600
@@ -245,10 +245,10 @@ proxy-groups:
   # У Google свой выбор выхода, потому что Gemini сверяет страну по сессии целиком.
   - name: Прокси по умолчанию
     type: select
-    proxies: [Подписка 1, Подписка 2, Amnezia, Автовыбор, DIRECT]
+    proxies: [Подписка 1, Подписка 2, Amnezia, DIRECT]
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Rocket.png
 
-  # ── Группы узлов: Подписка 1, Подписка 2, Amnezia, Автовыбор ──────
+  # ── Группы узлов: Подписка 1, Подписка 2, Amnezia ─────────────────
   # Первая подписка: динамически подтягивается с Xray-бэкенда (LXC 105, ${YOUVPN_XRAY_IP}).
   # Ручной выбор; торрент-, «белые списки» и RU-профили скрыты.
   - name: Подписка 1
@@ -264,27 +264,11 @@ proxy-groups:
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Server.png
 
   # Отдельная группа для серверов Amnezia (новые серверы добавлять в proxies:
-  # и в этот список). Ручной выбор; автоматический резерв — в «Автовыбор».
+  # и в этот список). Ручной выбор.
   - name: Amnezia
     type: select
     proxies: [Amnezia DE]
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Server.png
-
-  # Автовыбор — единственная группа с автопроверками. Резерв, а не гонка
-  # за пингом: держит первый живой выход в порядке Подписка 1 -> Amnezia ->
-  # Подписка 2 и уходит дальше только при отказе. Проверяет три группы, а
-  # внутри каждой — только выбранный в ней узел, поэтому пачки параллельных
-  # TLS (сигнал ТСПУ) не возникает. lazy: проверки только при трафике.
-  # Amnezia в середине не зависит от Proxmox: если упадут LXC 105/106,
-  # трафик уйдёт в WireGuard прямо с роутера.
-  - name: Автовыбор
-    type: fallback
-    url: https://cp.cloudflare.com/generate_204
-    expected-status: 204
-    interval: 120
-    lazy: true
-    proxies: [Подписка 1, Amnezia, Подписка 2]
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Auto.png
 
   # ── Сервисные группы ─────────────────────────────────────────────
 
@@ -309,7 +293,7 @@ proxy-groups:
   # их гигабайты через подписку незачем. Прокси — выбором в панели.
   - <<: *select
     name: Microsoft
-    proxies: [DIRECT, Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia, Автовыбор]
+    proxies: [DIRECT, Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia]
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Microsoft.png
 
   - <<: *select
@@ -320,13 +304,15 @@ proxy-groups:
     name: Telegram
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Telegram.png
 
-
+  - <<: *select
+    name: Community
+    icon: https://github.com/amatol/xkeen-configuration/raw/refs/heads/main/group-icons/community.png
 
   # PASS — передать решение следующему правилу вместо отправки в прокси.
   - <<: *select
     name: Cloudflare
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Cloudflare.png
-    proxies: [PASS, Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia, Автовыбор, DIRECT]
+    proxies: [PASS, Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia, DIRECT]
 
   # Вся сессия Google (поиск, аккаунты, Gemini, gstatic, аватарки).
   # Gemini сверяет страну по сессии целиком, поэтому здесь можно закрепить
@@ -335,7 +321,7 @@ proxy-groups:
   # описана лишь для доменов Google и нейросетей.
   - <<: *select
     name: Google
-    proxies: [Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia, Автовыбор, Перевал (DNS), DIRECT]
+    proxies: [Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia, Перевал (DNS), DIRECT]
     use: [sub1, sub2]
     exclude-filter: *node-filter
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Google.png
@@ -344,7 +330,7 @@ proxy-groups:
   # из всех доступных узлов и групп.
   - name: AI
     type: select
-    proxies: [Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia, Автовыбор, Перевал (DNS), DIRECT]
+    proxies: [Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia, Перевал (DNS), DIRECT]
     use: [sub1, sub2]
     exclude-filter: *node-filter
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Bot.png
@@ -358,7 +344,7 @@ proxy-groups:
   - <<: *select
     name: PlayStation
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/PlayStation.png
-    proxies: [Турция (резидентский), Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia, Автовыбор, DIRECT]
+    proxies: [Турция (резидентский), Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia, DIRECT]
 
   - <<: *select
     name: Nintendo
@@ -373,16 +359,16 @@ proxy-groups:
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Apple_TV.png
 
   - <<: *select
-    name: Steam
+    name: Steam (загрузки и клиент)
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Steam.png
 
   - <<: *select
-    name: Steam (чат и голос)
+    name: Steam (сообщество и чат)
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Steam.png
 
   # Домены Steam, которые напрямую не открываются (список — rules/steam-proxy.yaml).
   - <<: *select
-    name: Steam (прокси)
+    name: Steam (картинки магазина)
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Steam.png
 
   - <<: *select
@@ -463,6 +449,11 @@ rule-providers:
     url: https://raw.githubusercontent.com/Ivan-Stepalin/xkeen-config-mihomo/main/rules/kino.yaml
     path: ./rule-providers/kino-domains.yaml
 
+  community:
+    <<: *yaml-domain
+    url: https://raw.githubusercontent.com/Ivan-Stepalin/xkeen-config-mihomo/main/rules/community.yaml
+    path: ./rule-providers/community-domains.yaml
+
   lg:
     <<: *yaml-classical
     url: https://raw.githubusercontent.com/Ivan-Stepalin/xkeen-config-mihomo/main/rules/lg.yaml
@@ -487,11 +478,6 @@ rule-providers:
     <<: *yaml-classical
     url: https://raw.githubusercontent.com/Ivan-Stepalin/xkeen-config-mihomo/main/rules/others.yaml
     path: ./rule-providers/others.yaml
-
-  blocked:
-    <<: *yaml-classical
-    url: https://raw.githubusercontent.com/Ivan-Stepalin/xkeen-config-mihomo/main/rules/blocked.yaml
-    path: ./rule-providers/blocked.yaml
 
   edge-cache:
     type: file
@@ -556,7 +542,6 @@ rules:
   # ── Системные ─────────────────────────────────────────────────────
   - SRC-IP-CIDR,${YOUVPN_XRAY_IP}/32,DIRECT,no-resolve
   - SRC-IP-CIDR,${SUB2_XRAY_IP}/32,DIRECT,no-resolve
-  - RULE-SET,blocked,REJECT
   - AND,((DST-PORT,443),(NETWORK,UDP)),QUIC
 
   # ── Google и AI (YouTube выше Google, Google выше общих AI) ───────
@@ -571,6 +556,9 @@ rules:
   - GEOSITE,twitter,Twitter
   - GEOSITE,spotify,Spotify
   - RULE-SET,kino,Кинотеатры
+  # Выше GEOSITE,microsoft: user.auth.xboxlive.com и xsts.auth.xboxlive.com
+  # входят в microsoft (DIRECT по умолчанию), но должны попадать в Community.
+  - RULE-SET,community,Community
   - GEOSITE,microsoft,Microsoft
 
   # ── Телевизоры и консоли ──────────────────────────────────────────
@@ -581,11 +569,11 @@ rules:
   - GEOSITE,playstation,PlayStation
   - OR,((IP-CIDR,172.235.195.23/32,no-resolve),(GEOSITE,nintendo)),Nintendo
 
-  # ── Игры на ПК (чат Steam стоит выше общего правила Steam) ────────
-  - OR,((DOMAIN-SUFFIX,steamcommunity.com),(DOMAIN-SUFFIX,steam-chat.com)),Steam (чат и голос)
+  # ── Игры на ПК (сообщество и картинки магазина выше общего Steam) ──
+  - OR,((DOMAIN-SUFFIX,steamcommunity.com),(DOMAIN-SUFFIX,steam-chat.com)),Steam (сообщество и чат)
   # Исключения Steam, которым нужен прокси, — выше общего правила Steam.
-  - RULE-SET,steam-proxy,Steam (прокси)
-  - GEOSITE,steam,Steam
+  - RULE-SET,steam-proxy,Steam (картинки магазина)
+  - GEOSITE,steam,Steam (загрузки и клиент)
   - GEOSITE,epicgames,Epic Games
   - GEOSITE,ea,EA
   - GEOSITE,ubisoft,Ubisoft

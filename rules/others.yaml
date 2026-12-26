@@ -8,3 +8,9 @@ payload:
   - DOMAIN-SUFFIX,govee.com
   - DOMAIN-SUFFIX,alicdn.com
   - DOMAIN-SUFFIX,aliexpress-media.com
+  # Манга (приложение MangaLib / Lib.Social)
+  - DOMAIN-SUFFIX,imglib.info
+  # Хостинг AS9009 M247 — режется ТСПУ на 16 КБ напрямую
+  - DOMAIN-SUFFIX,baomy.ru
+  # Cloudflare (группа Cloudflare на PASS) — режется ТСПУ на 16 КБ напрямую
+  - DOMAIN-SUFFIX,kepigame.com
