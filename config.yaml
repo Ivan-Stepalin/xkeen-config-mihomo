@@ -433,7 +433,7 @@ proxy-providers:
 # плодить десятки отдельных .mrs-загрузок. Здесь объявлены только:
 #   1. собственные списки из папки rules/*.yaml этого репозитория;
 #   2. IP-подсети (telegram, meta, cloudflare);
-#   3. реестр РКН (re:filter) и список торрент-трекеров (torrent-clients
+#   3. реестр РКН (re:filter), ru-bundle и список торрент-трекеров (torrent-clients
 #      не подключён: это PROCESS-NAME, на роутере они не срабатывают);
 #   4. составное правило Discord (домены + голосовые UDP-порты).
 # ══════════════════════════════════════════════════════════════════════
@@ -512,6 +512,15 @@ rule-providers:
     url: https://github.com/legiz-ru/mihomo-rule-sets/raw/main/re-filter/ip-rule.mrs
     path: ./rule-providers/refilter-ips.mrs
 
+  # ru-bundle: сайты, которые сами не пускают из РФ (no-russia-hosts), плюс
+  # списки itdoginfo и antifilter. Соседний rknasnblock не подключён намеренно:
+  # это сети хостингов целиком (Cloudflare, AWS, Hetzner — ~307 млн адресов),
+  # в туннель ушло бы и то, что напрямую работает.
+  ru-bundle:
+    <<: *mrs-domain
+    url: https://github.com/legiz-ru/mihomo-rule-sets/raw/main/ru-bundle/rule.mrs
+    path: ./rule-providers/ru-bundle.mrs
+
   torrent-trackers:
     <<: *mrs-domain
     url: https://github.com/legiz-ru/mihomo-rule-sets/raw/main/other/torrent-trackers.mrs
@@ -586,5 +595,5 @@ rules:
   # Трекеры напрямую и выше реестра РКН: иначе анонсы трекеров из реестра
   # уходили бы в подписку. Ниже MATCH,DIRECT правило ничего бы не меняло.
   - RULE-SET,torrent-trackers,DIRECT
-  - OR,((RULE-SET,refilter-domains),(RULE-SET,refilter-ips,no-resolve)),Прокси по умолчанию
+  - OR,((RULE-SET,refilter-domains),(RULE-SET,ru-bundle),(RULE-SET,refilter-ips,no-resolve)),Прокси по умолчанию
   - MATCH,DIRECT
