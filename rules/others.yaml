@@ -1,4 +1,4 @@
-# Прочие домены через VPN (политику задаёт RULE-SET,others,Прочее в config.yaml).
+# Прочие домены через VPN (политику задаёт RULE-SET,others,Прочее (AliExpress · Xbox вход · свои сайты) в config.yaml).
 # Дописывать удобнее командой: scripts/add домен
 # behavior: classical, format: yaml — матчеры без политики
 payload:

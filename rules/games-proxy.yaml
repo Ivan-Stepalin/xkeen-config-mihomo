@@ -1,5 +1,5 @@
 # Игры, которые бывали недоступны из РФ — группа «Игры» (по умолчанию напрямую)
-# Политику задаёт RULE-SET,games-proxy,Игры в config.yaml
+# Политику задаёт RULE-SET,games-proxy,Игры (Steam · Epic · EA · PlayStation) в config.yaml
 # behavior: classical, format: yaml
 payload:
   # Bungie: Marathon, Destiny

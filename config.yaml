@@ -165,7 +165,9 @@ x-templates:
 #     name: Название
 #     icon: https://…/icon.png
 #
-# Название затем указывается как цель правила в блоке rules.
+# Название затем указывается как цель правила в блоке rules. Описаний у групп
+# нет, поэтому состав сборных групп пишется в названии, без запятых: запятая
+# делит поля правила. После переименования выбор в панели сбрасывается.
 # Чтобы изменить список запасных вариантов, допишите своё поле proxies —
 # оно перекроет значение из шаблона (пример: Cloudflare ниже).
 # ══════════════════════════════════════════════════════════════════════
@@ -293,28 +295,28 @@ proxy-groups:
 
   # Discord, Meta, Twitter, Spotify, кинотеатры.
   - <<: *select
-    name: Медиа и соцсети
+    name: Медиа (Discord · Instagram · X · Spotify · Кино)
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Netflix.png
 
   # rules/others.yaml и rules/community.yaml — сюда добавляет scripts/add.
   - <<: *select
-    name: Прочее
+    name: Прочее (AliExpress · Xbox вход · свои сайты)
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Global.png
 
   # LG.
   - <<: *select
-    name: Телевизоры
+    name: Телевизор LG
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Apple_TV.png
 
   # По умолчанию напрямую: Steam, Epic, EA, PlayStation, rules/games-proxy.yaml.
   - <<: *select
-    name: Игры
+    name: Игры (Steam · Epic · EA · PlayStation)
     proxies: [DIRECT, Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia]
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Game.png
 
   # Nintendo и Ubisoft.
   - <<: *select
-    name: Игры через VPN
+    name: Игры VPN (Nintendo · Ubisoft)
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Nintendo.png
 
   # По умолчанию напрямую: Windows Update, Office и Xbox работают из РФ, гнать
@@ -486,34 +488,34 @@ rules:
   - OR,((GEOSITE,category-ai-!cn),(RULE-SET,AI-custom)),AI
 
   # ── Соцсети, мессенджеры и медиа ──────────────────────────────────
-  - RULE-SET,discord,Медиа и соцсети
+  - RULE-SET,discord,Медиа (Discord · Instagram · X · Spotify · Кино)
   - OR,((GEOSITE,telegram),(RULE-SET,telegram-ips,no-resolve)),Telegram
-  - OR,((GEOSITE,meta),(RULE-SET,meta-ips,no-resolve)),Медиа и соцсети
-  - GEOSITE,twitter,Медиа и соцсети
-  - GEOSITE,spotify,Медиа и соцсети
-  - RULE-SET,kino,Медиа и соцсети
+  - OR,((GEOSITE,meta),(RULE-SET,meta-ips,no-resolve)),Медиа (Discord · Instagram · X · Spotify · Кино)
+  - GEOSITE,twitter,Медиа (Discord · Instagram · X · Spotify · Кино)
+  - GEOSITE,spotify,Медиа (Discord · Instagram · X · Spotify · Кино)
+  - RULE-SET,kino,Медиа (Discord · Instagram · X · Spotify · Кино)
   # Выше GEOSITE,microsoft: user.auth.xboxlive.com и xsts.auth.xboxlive.com
   # входят в microsoft (DIRECT по умолчанию), но должны попадать в «Прочее».
-  - RULE-SET,community,Прочее
+  - RULE-SET,community,Прочее (AliExpress · Xbox вход · свои сайты)
   - GEOSITE,microsoft,Microsoft
 
   # ── Телевизоры и консоли ──────────────────────────────────────────
   # no-resolve: IP-подсети из lg.yaml сверяются с адресатом соединения, а не
   # с DNS-ответом — иначе ради них резолвился бы каждый домен ниже по списку.
-  - RULE-SET,lg,Телевизоры,no-resolve
-  - GEOSITE,playstation,Игры
-  - OR,((IP-CIDR,172.235.195.23/32,no-resolve),(GEOSITE,nintendo)),Игры через VPN
+  - RULE-SET,lg,Телевизор LG,no-resolve
+  - GEOSITE,playstation,Игры (Steam · Epic · EA · PlayStation)
+  - OR,((IP-CIDR,172.235.195.23/32,no-resolve),(GEOSITE,nintendo)),Игры VPN (Nintendo · Ubisoft)
 
   # ── Игры на ПК ──
-  - OR,((DOMAIN-SUFFIX,steamcommunity.com),(DOMAIN-SUFFIX,steam-chat.com)),Игры
-  - GEOSITE,steam,Игры
-  - GEOSITE,epicgames,Игры
-  - GEOSITE,ea,Игры
-  - GEOSITE,ubisoft,Игры через VPN
-  - RULE-SET,games-proxy,Игры
+  - OR,((DOMAIN-SUFFIX,steamcommunity.com),(DOMAIN-SUFFIX,steam-chat.com)),Игры (Steam · Epic · EA · PlayStation)
+  - GEOSITE,steam,Игры (Steam · Epic · EA · PlayStation)
+  - GEOSITE,epicgames,Игры (Steam · Epic · EA · PlayStation)
+  - GEOSITE,ea,Игры (Steam · Epic · EA · PlayStation)
+  - GEOSITE,ubisoft,Игры VPN (Nintendo · Ubisoft)
+  - RULE-SET,games-proxy,Игры (Steam · Epic · EA · PlayStation)
 
   # ── Прочее, Cloudflare, реестр РКН и торренты ─────────────────────
-  - RULE-SET,others,Прочее
+  - RULE-SET,others,Прочее (AliExpress · Xbox вход · свои сайты)
   - RULE-SET,edge-cache,Прокси по умолчанию
   - OR,((GEOSITE,cloudflare),(RULE-SET,cloudflare-ips,no-resolve)),Cloudflare
   # Трекеры напрямую и выше реестра РКН: иначе анонсы трекеров из реестра

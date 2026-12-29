@@ -50,7 +50,7 @@ xkeen перехватывает перечисленные порты и отд
 подхватит. Обычно это до пяти минут: столько GitHub держит кэш raw-файлов.
 
 Новый сервис целиком — одно правило в `rules:` с готовой группой, например
-`GEOSITE,tiktok,Медиа и соцсети`. Своя группа нужна, только если сервису бывает
+`GEOSITE,tiktok,Медиа (Discord · Instagram · X · Spotify · Кино)`. Своя группа нужна, только если сервису бывает
 нужен отдельный выход.
 
 ## Залить на роутер
@@ -156,18 +156,20 @@ smudge-фильтр на checkout и `scripts/deploy` в момент отпра
 
 Сервисных групп двенадцать. Свою имеет только то, чему бывает нужен отдельный выход:
 
-| Группа             | Что внутри                                       | По умолчанию          |
-| ------------------ | ------------------------------------------------ | --------------------- |
-| `Google`, `AI`     | см. ниже                                         | `Прокси по умолчанию` |
-| `YouTube`, `Telegram` | одноимённые сервисы                           | `Прокси по умолчанию` |
-| `Медиа и соцсети`  | Discord, Meta, Twitter, Spotify, кинотеатры      | `Прокси по умолчанию` |
-| `Прочее`           | `rules/others.yaml`, `rules/community.yaml`      | `Прокси по умолчанию` |
-| `Телевизоры`       | LG                                               | `Прокси по умолчанию` |
-| `Игры через VPN`   | Nintendo, Ubisoft                                | `Прокси по умолчанию` |
-| `Игры`             | Steam, Epic, EA, PlayStation, `games-proxy.yaml` | `DIRECT`              |
-| `Microsoft`        | Windows Update, Office, Xbox                     | `DIRECT`              |
-| `Cloudflare`       | сайты за Cloudflare                              | `PASS` — решают правила ниже |
-| `QUIC`             | UDP 443                                          | `REJECT`              |
+| Группа | Что внутри | По умолчанию |
+| --- | --- | --- |
+| `Google`, `AI` | см. ниже | `Прокси по умолчанию` |
+| `YouTube`, `Telegram` | одноимённые сервисы | `Прокси по умолчанию` |
+| `Медиа (…)` | Discord, Instagram, Facebook, WhatsApp, X, Spotify, кинотеатры и TMDB (`rules/kino.yaml`) | `Прокси по умолчанию` |
+| `Прочее (…)` | `rules/others.yaml` (AliExpress, Govee и другие), `rules/community.yaml` (вход Xbox, Entropia Universe, GoMining) | `Прокси по умолчанию` |
+| `Телевизор LG` | `rules/lg.yaml` | `Прокси по умолчанию` |
+| `Игры VPN (…)` | Nintendo, Ubisoft | `Прокси по умолчанию` |
+| `Игры (…)` | Steam, Epic, EA, PlayStation и `rules/games-proxy.yaml`: Bungie, ARC Raiders, GOG, CD Projekt, NVIDIA | `DIRECT` |
+| `Microsoft` | Windows Update, Office, Xbox | `DIRECT` |
+| `Cloudflare` | сайты за Cloudflare | `PASS` — решают правила ниже |
+| `QUIC` | UDP 443 | `REJECT` |
+
+В названии сборной группы перечислено главное, полный состав — в этой таблице.
 
 `Перевал (DNS)` есть только в `Google` и `AI`: его DNS-политика описана лишь для
 их доменов.

@@ -1,5 +1,5 @@
 # LG Electronics + webOS TV
-# Политику задаёт RULE-SET,lg,Телевизоры в config.yaml
+# Политику задаёт RULE-SET,lg,Телевизор LG в config.yaml
 # behavior: classical, format: yaml
 payload:
   # === Корпоративные сайты ===

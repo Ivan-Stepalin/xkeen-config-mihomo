@@ -23,11 +23,11 @@ WAIT = 360
 
 # имя списка => [файл, rule-provider, куда попадает]
 LISTS = {
-  'прочее' => ['others.yaml',      'others',      'Прочее'],
-  'медиа'  => ['kino.yaml',        'kino',        'Медиа и соцсети'],
+  'прочее' => ['others.yaml',      'others',      'Прочее (AliExpress · Xbox вход · свои сайты)'],
+  'медиа'  => ['kino.yaml',        'kino',        'Медиа (Discord · Instagram · X · Spotify · Кино)'],
   'ии'     => ['AI.yaml',          'AI-custom',   'AI'],
-  'игры'   => ['games-proxy.yaml', 'games-proxy', 'Игры'],
-  'тв'     => ['lg.yaml',          'lg',          'Телевизоры']
+  'игры'   => ['games-proxy.yaml', 'games-proxy', 'Игры (Steam · Epic · EA · PlayStation)'],
+  'тв'     => ['lg.yaml',          'lg',          'Телевизор LG']
 }.freeze
 
 def die(msg)
