@@ -1,5 +1,5 @@
 # TCL Smart TV (Leiniao / 雷鸟) + Huan TV platform
-# Политику задаёт RULE-SET,tcl,TCL в config.yaml
+# Политику задаёт RULE-SET,tcl,DIRECT в config.yaml
 # behavior: classical, format: yaml
 payload:
   # === Подтверждено по логам устройства 192.168.1.56 ===

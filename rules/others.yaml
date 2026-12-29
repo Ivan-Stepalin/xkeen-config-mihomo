@@ -1,4 +1,5 @@
-# OTHERS: прочие домены (политику задаёт RULE-SET,others,OTHERS в config)
+# Прочие домены через VPN (политику задаёт RULE-SET,others,Прочее в config.yaml).
+# Дописывать удобнее командой: scripts/add домен
 # behavior: classical, format: yaml — матчеры без политики
 payload:
   - DOMAIN-SUFFIX,masteritaly.com

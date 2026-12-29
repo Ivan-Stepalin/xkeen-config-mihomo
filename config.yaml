@@ -170,28 +170,9 @@ x-templates:
 # оно перекроет значение из шаблона (пример: Cloudflare ниже).
 # ══════════════════════════════════════════════════════════════════════
 # ВЫХОДЫ
-#   Свой узел (VLESS Reality) отключён 19.11.2026 и удалён из конфига.
-#   Вернуть: узлы, группу, исключение в sniffer и правило IP-CIDR взять из
-#   истории git (коммит b060a34), ключи NODE_S_* лежат в .secrets.yaml,
-#   скрипты — в node/.
+#   Свой узел (VLESS Reality) убран; его код и описание — в ветке own-node.
 # ══════════════════════════════════════════════════════════════════════
 proxies:
-  # Резидентский прокси proxy.market, Турция, только для PlayStation: домашний
-  # турецкий IP вместо дата-центра. Порт из диапазона 10000-10999 задаёт
-  # сессию, но адрес у сессии плавает: 13.10.2026 на 10000 был сначала Türk
-  # Telekom в Стамбуле, вечером — в Анкаре. Тариф пробный: 100 МБ до
-  # 12.11.2026 — на закачку игр не хватит, подробнее в README.
-  #
-  # Реквизиты здесь остаются плейсхолдерами и в рабочем файле: их подставляет
-  # scripts/deploy при отправке на роутер.
-  - name: Турция (резидентский)
-    type: socks5
-    server: ${TR_RES_SERVER}
-    port: 10000
-    username: ${TR_RES_USER}
-    password: ${TR_RES_PASS}
-    udp: true
-
   # Amnezia Premium, Германия: AmneziaWG версии 3 (с HeaderProtectionKey).
   # Конфиг выгружен из приложения 19.11.2026 отдельным устройством для
   # роутера — тем же ключом с другого устройства не подключаться, иначе
@@ -247,7 +228,7 @@ proxy-groups:
   # РУБИЛЬНИК. Стоит первым в панели и первым вариантом в шаблоне *select,
   # поэтому все сервисные группы по умолчанию смотрят сюда, а не на
   # конкретный выход. Смысл: переключить весь трафик между группами узлов
-  # одним движением, не обходя тридцать групп руками.
+  # одним движением, не обходя все группы руками.
   #
   # У Google свой выбор выхода, потому что Gemini сверяет страну по сессии целиком.
   - name: Прокси по умолчанию
@@ -278,48 +259,8 @@ proxy-groups:
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Server.png
 
   # ── Сервисные группы ─────────────────────────────────────────────
-
-  - <<: *select
-    name: YouTube
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/YouTube.png
-
-  - <<: *select
-    name: Discord
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Discord.png
-
-
-  - <<: *select
-    name: Кинотеатры
-    icon: https://github.com/amatol/xkeen-configuration/raw/refs/heads/main/group-icons/kino.png
-
-  - <<: *select
-    name: Meta
-    icon: https://github.com/zxc-rv/assets/raw/refs/heads/main/group-icons/meta.png
-
-  # По умолчанию напрямую: Windows Update, Office и Xbox работают из РФ, гнать
-  # их гигабайты через подписку незачем. Прокси — выбором в панели.
-  - <<: *select
-    name: Microsoft
-    proxies: [DIRECT, Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia]
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Microsoft.png
-
-  - <<: *select
-    name: Spotify
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Spotify.png
-
-  - <<: *select
-    name: Telegram
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Telegram.png
-
-  - <<: *select
-    name: Community
-    icon: https://github.com/amatol/xkeen-configuration/raw/refs/heads/main/group-icons/community.png
-
-  # PASS — передать решение следующему правилу вместо отправки в прокси.
-  - <<: *select
-    name: Cloudflare
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Cloudflare.png
-    proxies: [PASS, Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia, DIRECT]
+  # Отдельная группа нужна только сервису, которому бывает нужен СВОЙ выход.
+  # Остальные собраны по смыслу: новый сервис — это правило с готовой группой.
 
   # Вся сессия Google (поиск, аккаунты, Gemini, gstatic, аватарки).
   # Gemini сверяет страну по сессии целиком, поэтому здесь можно закрепить
@@ -343,61 +284,51 @@ proxy-groups:
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Bot.png
 
   - <<: *select
-    name: Twitter
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Twitter.png
-
-
-  # Турция первой: группа по умолчанию идёт через неё, остальное — запас.
-  - <<: *select
-    name: PlayStation
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/PlayStation.png
-    proxies: [Турция (резидентский), Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia, DIRECT]
+    name: YouTube
+    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/YouTube.png
 
   - <<: *select
-    name: Nintendo
+    name: Telegram
+    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Telegram.png
+
+  # Discord, Meta, Twitter, Spotify, кинотеатры.
+  - <<: *select
+    name: Медиа и соцсети
+    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Netflix.png
+
+  # rules/others.yaml и rules/community.yaml — сюда добавляет scripts/add.
+  - <<: *select
+    name: Прочее
+    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Global.png
+
+  # LG. TCL работает напрямую и группы не имеет.
+  - <<: *select
+    name: Телевизоры
+    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Apple_TV.png
+
+  # По умолчанию напрямую: Steam, Epic, EA, PlayStation, rules/games-proxy.yaml.
+  - <<: *select
+    name: Игры
+    proxies: [DIRECT, Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia]
+    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Game.png
+
+  # Nintendo и Ubisoft.
+  - <<: *select
+    name: Игры через VPN
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Nintendo.png
 
+  # По умолчанию напрямую: Windows Update, Office и Xbox работают из РФ, гнать
+  # их гигабайты через подписку незачем. Прокси — выбором в панели.
   - <<: *select
-    name: LG
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Apple_TV.png
+    name: Microsoft
+    proxies: [DIRECT, Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia]
+    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Microsoft.png
 
+  # PASS — передать решение следующему правилу вместо отправки в прокси.
   - <<: *select
-    name: TCL
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Apple_TV.png
-
-  - <<: *select
-    name: Steam (загрузки и клиент)
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Steam.png
-
-  - <<: *select
-    name: Steam (сообщество и чат)
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Steam.png
-
-  # Домены Steam, которые напрямую не открываются (список — rules/steam-proxy.yaml).
-  - <<: *select
-    name: Steam (картинки магазина)
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Steam.png
-
-  - <<: *select
-    name: Epic Games
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Epic_Games.png
-
-  - <<: *select
-    name: EA
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Game.png
-
-  - <<: *select
-    name: Ubisoft
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Game.png
-
-
-  - <<: *select
-    name: Игры (прокси)
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Game.png
-
-  - <<: *select
-    name: OTHERS
-    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Global.png
+    name: Cloudflare
+    proxies: [PASS, Прокси по умолчанию, Подписка 1, Подписка 2, Amnezia, DIRECT]
+    icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Cloudflare.png
 
   # Служебная группа: глушит QUIC, чтобы трафик откатился на TLS.
   # Без `use`, поэтому шаблон *select не подходит.
@@ -471,11 +402,6 @@ rule-providers:
     url: https://raw.githubusercontent.com/Ivan-Stepalin/xkeen-config-mihomo/main/rules/tcl.yaml
     path: ./rule-providers/tcl.yaml
 
-  steam-proxy:
-    <<: *yaml-classical
-    url: https://raw.githubusercontent.com/Ivan-Stepalin/xkeen-config-mihomo/main/rules/steam-proxy.yaml
-    path: ./rule-providers/steam-proxy.yaml
-
   games-proxy:
     <<: *yaml-classical
     url: https://raw.githubusercontent.com/Ivan-Stepalin/xkeen-config-mihomo/main/rules/games-proxy.yaml
@@ -533,7 +459,6 @@ rule-providers:
     url: https://github.com/legiz-ru/mihomo-rule-sets/raw/main/other/torrent-trackers.mrs
     path: ./rule-providers/torrent-trackers.mrs
 
-
   # ── Составное правило Discord (домены + голосовые порты) ──────────
   discord:
     <<: *inline
@@ -566,37 +491,35 @@ rules:
   - OR,((GEOSITE,category-ai-!cn),(RULE-SET,AI-custom)),AI
 
   # ── Соцсети, мессенджеры и медиа ──────────────────────────────────
-  - RULE-SET,discord,Discord
+  - RULE-SET,discord,Медиа и соцсети
   - OR,((GEOSITE,telegram),(RULE-SET,telegram-ips,no-resolve)),Telegram
-  - OR,((GEOSITE,meta),(RULE-SET,meta-ips,no-resolve)),Meta
-  - GEOSITE,twitter,Twitter
-  - GEOSITE,spotify,Spotify
-  - RULE-SET,kino,Кинотеатры
+  - OR,((GEOSITE,meta),(RULE-SET,meta-ips,no-resolve)),Медиа и соцсети
+  - GEOSITE,twitter,Медиа и соцсети
+  - GEOSITE,spotify,Медиа и соцсети
+  - RULE-SET,kino,Медиа и соцсети
   # Выше GEOSITE,microsoft: user.auth.xboxlive.com и xsts.auth.xboxlive.com
-  # входят в microsoft (DIRECT по умолчанию), но должны попадать в Community.
-  - RULE-SET,community,Community
+  # входят в microsoft (DIRECT по умолчанию), но должны попадать в «Прочее».
+  - RULE-SET,community,Прочее
   - GEOSITE,microsoft,Microsoft
 
   # ── Телевизоры и консоли ──────────────────────────────────────────
   # no-resolve: IP-подсети из lg.yaml сверяются с адресатом соединения, а не
   # с DNS-ответом — иначе ради них резолвился бы каждый домен ниже по списку.
-  - RULE-SET,lg,LG,no-resolve
-  - RULE-SET,tcl,TCL
-  - GEOSITE,playstation,PlayStation
-  - OR,((IP-CIDR,172.235.195.23/32,no-resolve),(GEOSITE,nintendo)),Nintendo
+  - RULE-SET,lg,Телевизоры,no-resolve
+  - RULE-SET,tcl,DIRECT
+  - GEOSITE,playstation,Игры
+  - OR,((IP-CIDR,172.235.195.23/32,no-resolve),(GEOSITE,nintendo)),Игры через VPN
 
-  # ── Игры на ПК (сообщество и картинки магазина выше общего Steam) ──
-  - OR,((DOMAIN-SUFFIX,steamcommunity.com),(DOMAIN-SUFFIX,steam-chat.com)),Steam (сообщество и чат)
-  # Исключения Steam, которым нужен прокси, — выше общего правила Steam.
-  - RULE-SET,steam-proxy,Steam (картинки магазина)
-  - GEOSITE,steam,Steam (загрузки и клиент)
-  - GEOSITE,epicgames,Epic Games
-  - GEOSITE,ea,EA
-  - GEOSITE,ubisoft,Ubisoft
-  - RULE-SET,games-proxy,Игры (прокси)
+  # ── Игры на ПК ──
+  - OR,((DOMAIN-SUFFIX,steamcommunity.com),(DOMAIN-SUFFIX,steam-chat.com)),Игры
+  - GEOSITE,steam,Игры
+  - GEOSITE,epicgames,Игры
+  - GEOSITE,ea,Игры
+  - GEOSITE,ubisoft,Игры через VPN
+  - RULE-SET,games-proxy,Игры
 
   # ── Прочее, Cloudflare, реестр РКН и торренты ─────────────────────
-  - RULE-SET,others,OTHERS
+  - RULE-SET,others,Прочее
   - RULE-SET,edge-cache,Прокси по умолчанию
   - OR,((GEOSITE,cloudflare),(RULE-SET,cloudflare-ips,no-resolve)),Cloudflare
   # Трекеры напрямую и выше реестра РКН: иначе анонсы трекеров из реестра
