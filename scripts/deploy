@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Заливает config.yaml на роутер и применяет его.
 #
-#   scripts/deploy            проверить, залить, перечитать конфиг через API
-#   scripts/deploy --restart  то же, но вместо перечитывания — xkeen -restart
+#   scripts/deploy            проверить, залить, перезапустить mihomo, если конфиг изменился
+#   scripts/deploy --restart  перезапустить, даже если конфиг тот же
+#   scripts/deploy --reload   перечитать через API без перезапуска (не для Amnezia)
 #
-# Горячее перечитывание не трогает перехват портов и не рвёт соединения,
-# поэтому оно по умолчанию. Перезапуск нужен, когда меняется то, что mihomo
-# читает только при старте: redir/tproxy-порты, external-controller, слушатель
-# DNS, tun.
+# По умолчанию — перезапуск, интернет на несколько секунд прерывается. Горячее
+# перечитывание создаёт новый туннель Amnezia, а старый живёт, пока не закроются
+# его соединения: два туннеля с одним ключом мешают друг другу. 29.12.2026 после
+# трёх таких заливок подряд перестали открываться сайты через Amnezia.
 #
 # Доступ на роутер — по ключу на dropbear из Entware. Ключ кладётся один раз,
 # причём в /opt/etc/dropbear/authorized_keys: dropbear в Entware собран с патчем
@@ -30,11 +31,12 @@ ok()  { printf '\033[1;32m  ✓\033[0m %s\n' "$*"; }
 warn(){ printf '\033[1;33m  !\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31mОшибка:\033[0m %s\n' "$*" >&2; exit 1; }
 
-RESTART=0
+MODE=auto
 for a in "$@"; do
   case "$a" in
-    --restart) RESTART=1 ;;
-    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --restart) MODE=restart ;;
+    --reload)  MODE=reload ;;
+    -h|--help) sed -n '2,/^set -/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
     *) die "не понял аргумент: $a" ;;
   esac
 done
@@ -95,7 +97,9 @@ rssh "test -f '$REMOTE_CONF'" \
 # всегда. Сначала во временный файл, потом mv — mihomo не увидит полуфайл.
 if rssh "cmp -s '$REMOTE_CONF' -" < "$CONF"; then
   ok "на роутере уже этот конфиг"
+  [ "$MODE" = auto ] && MODE=none
 else
+  [ "$MODE" = auto ] && MODE=restart
   rssh "cat > '$REMOTE_CONF.new' && cp '$REMOTE_CONF' '$REMOTE_CONF.prev' \
         && mv '$REMOTE_CONF.new' '$REMOTE_CONF'" < "$CONF"
   ok "залит, предыдущий сохранён как $(basename "$REMOTE_CONF").prev"
@@ -103,9 +107,13 @@ fi
 
 # ───────────────────────────────────────────────────── применение
 ROLLBACK="ssh -p $SSH_PORT $SSH_USER@$ROUTER 'cp $REMOTE_CONF.prev $REMOTE_CONF && xkeen -restart'"
-if [ "$RESTART" = 1 ]; then
-  say "xkeen -restart"
-  rssh "xkeen -restart" 2>&1 | sed 's/^/    /' || true
+if [ "$MODE" = none ]; then
+  ok "перезапуск не нужен (принудительно: --restart)"
+elif [ "$MODE" = restart ]; then
+  say "xkeen -restart, интернет ненадолго прервётся"
+  # Вывод в файл: демон наследует его и иначе держал бы ssh открытым.
+  rssh "xkeen -restart </dev/null >/tmp/xkeen-restart.log 2>&1; rc=\$?; tail -5 /tmp/xkeen-restart.log; exit \$rc" 2>&1 \
+    | sed 's/^/    /' || warn "xkeen -restart вернул ошибку, смотрю, поднялся ли mihomo"
 else
   say "перечитываю конфиг через API"
   CODE="$(api -o /dev/null -w '%{http_code}' -X PUT "$API/configs?force=true" \
@@ -131,4 +139,24 @@ ok "mihomo $VER отвечает"
 # ───────────────────────────────────────────────────── сверка
 say "сверка с роутером"
 ruby scripts/validate.rb --live | grep -E 'роутер|ОШИБКА|ПРЕДУПРЕЖДЕНИЕ' | sed 's/^/    /' || true
+
+# ───────────────────────────────────────────────────── связь
+# Ответ API ещё не значит, что сайты открываются. После старта туннелю нужно
+# несколько секунд, поэтому у каждой проверки три попытки.
+say "проверка связи"
+try3() { local n; for n in 1 2 3; do "$@" && return 0; sleep 3; done; return 1; }
+site() { [ "$(curl -s -o /dev/null -m 8 -w '%{http_code}' "$1")" != 000 ]; }
+via()  { # выход, выбранный в группе, реально отдаёт страницу
+  local g; g="$(ruby -rerb -e 'print ERB::Util.url_encode(ARGV[0])' "$1")"
+  api "$API/proxies/$g/delay?timeout=6000&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204" | grep -q '"delay"'
+}
+BAD=0
+if try3 site https://ya.ru/; then ok "напрямую: ya.ru"; else warn "напрямую: ya.ru не открывается"; BAD=1; fi
+if try3 site https://www.themoviedb.org/; then ok "через VPN: themoviedb.org"; else warn "через VPN: themoviedb.org не открывается"; BAD=1; fi
+if try3 via "Прокси по умолчанию"; then ok "Прокси по умолчанию"; else warn "Прокси по умолчанию не отвечает"; BAD=1; fi
+# Остальные выходы только сообщают: узел подписки мог умереть и сам по себе.
+for g in Amnezia "Подписка 1" "Подписка 2"; do
+  if try3 via "$g"; then ok "$g"; else warn "$g не отвечает"; fi
+done
+[ "$BAD" = 0 ] || die "конфиг залит, но связь не в порядке. Откат: $ROLLBACK"
 ok "готово"
