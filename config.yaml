@@ -301,7 +301,7 @@ proxy-groups:
     name: Прочее
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Global.png
 
-  # LG. TCL работает напрямую и группы не имеет.
+  # LG.
   - <<: *select
     name: Телевизоры
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Apple_TV.png
@@ -396,11 +396,6 @@ rule-providers:
     <<: *yaml-classical
     url: https://raw.githubusercontent.com/Ivan-Stepalin/xkeen-config-mihomo/main/rules/lg.yaml
     path: ./rule-providers/lg.yaml
-
-  tcl:
-    <<: *yaml-classical
-    url: https://raw.githubusercontent.com/Ivan-Stepalin/xkeen-config-mihomo/main/rules/tcl.yaml
-    path: ./rule-providers/tcl.yaml
 
   games-proxy:
     <<: *yaml-classical
@@ -506,7 +501,6 @@ rules:
   # no-resolve: IP-подсети из lg.yaml сверяются с адресатом соединения, а не
   # с DNS-ответом — иначе ради них резолвился бы каждый домен ниже по списку.
   - RULE-SET,lg,Телевизоры,no-resolve
-  - RULE-SET,tcl,DIRECT
   - GEOSITE,playstation,Игры
   - OR,((IP-CIDR,172.235.195.23/32,no-resolve),(GEOSITE,nintendo)),Игры через VPN
 
