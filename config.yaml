@@ -66,6 +66,13 @@ dns:
   nameserver:
     - 127.0.0.1
   nameserver-policy:
+    # Картинки Авито. Зарубежные DNS роутера (Cloudflare, Quad9) отдают для
+    # cNN.img.avito.st зарубежные узлы CDN, и один из них (130.117.76.67, Cogent)
+    # из РФ обрывается на 3–20 КБ: картинка зависает. Яндекс даёт узлы в РФ.
+    # Работает, потому что сниффер подменяет адресата именем и mihomo резолвит сам.
+    "+.avito.st":
+      - 77.88.8.8
+      - 77.88.8.1
     "geosite:google,category-ai-!cn":
       - 153.80.200.170
       - https://free.pereval.top/dns-query
