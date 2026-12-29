@@ -1,0 +1,130 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+#
+# Добавляет домен в список rules/ и доводит правку до роутера одной командой.
+#
+#   scripts/add example.com              в «Прочее» (через VPN)
+#   scripts/add example.com медиа        в другой список, см. --list
+#   scripts/add --dry-run example.com    показать, что будет, ничего не меняя
+#   scripts/add --list                   какие есть списки
+#
+# Делает по порядку: проверяет домен, дописывает список, гоняет валидатор,
+# коммитит только этот файл, пушит и ждёт, пока роутер подхватит список.
+# GitHub отдаёт raw-файлы из кэша до пяти минут, поэтому ожидание не мгновенное.
+
+require 'json'
+require 'net/http'
+require 'open3'
+require 'yaml'
+
+ROOT = File.expand_path('..', __dir__)
+API  = ENV.fetch('MIHOMO_API', 'http://192.168.1.1:9090')
+WAIT = 360
+
+# имя списка => [файл, rule-provider, куда попадает]
+LISTS = {
+  'прочее' => ['others.yaml',      'others',      'Прочее'],
+  'медиа'  => ['kino.yaml',        'kino',        'Медиа и соцсети'],
+  'ии'     => ['AI.yaml',          'AI-custom',   'AI'],
+  'игры'   => ['games-proxy.yaml', 'games-proxy', 'Игры'],
+  'тв'     => ['lg.yaml',          'lg',          'Телевизоры']
+}.freeze
+
+def die(msg)
+  warn "Ошибка: #{msg}"
+  exit 1
+end
+
+def run!(*cmd)
+  out, st = Open3.capture2e(*cmd, chdir: ROOT)
+  die "#{cmd.join(' ')}\n#{out}" unless st.success?
+  out
+end
+
+def api(path, method = Net::HTTP::Get)
+  uri = URI("#{API}#{path}")
+  Net::HTTP.start(uri.host, uri.port, open_timeout: 5, read_timeout: 15) { |h| h.request(method.new(uri)) }
+end
+
+def entries(file)
+  YAML.load_file(File.join(ROOT, 'rules', file))['payload'].map(&:to_s)
+end
+
+# «DOMAIN-SUFFIX,a.com», «+.a.com» и «a.com» -> [домен, покрывает ли поддомены]
+def parse(entry)
+  type, value = entry.include?(',') ? entry.split(',') : [nil, entry]
+  return if type && !type.start_with?('DOMAIN')
+  return if value.include?('*')
+
+  [value.sub(/\A\+\./, '').downcase, type == 'DOMAIN-SUFFIX' || value.start_with?('+.')]
+end
+
+if ARGV.include?('--list')
+  LISTS.each { |name, (file, _, group)| puts format('%-8s rules/%-18s группа «%s»', name, file, group) }
+  exit
+end
+dry  = !ARGV.delete('--dry-run').nil?
+bad  = ARGV.find { |a| a.start_with?('-') }
+if bad || ARGV.empty? || ARGV.size > 2
+  puts File.readlines(__FILE__)[3..8].map { |l| l.sub(/\A# ?/, '') }
+  exit(ARGV.include?('--help') || ARGV.include?('-h') ? 0 : 1)
+end
+
+domain = ARGV[0].strip.downcase.sub(%r{\A[a-z]+://}, '').sub(%r{[/:?#].*\z}, '').sub(/\Awww\./, '').chomp('.')
+list   = ARGV[1] || 'прочее'
+file, provider, group = LISTS[list] || die("нет списка «#{list}». Есть: #{LISTS.keys.join(', ')}")
+label = /[a-z0-9]([a-z0-9-]*[a-z0-9])?/
+die "«#{domain}» не похоже на домен (кириллические пишите в виде xn--…)" unless domain.match?(/\A(#{label}\.)+(xn--[a-z0-9-]+|[a-z]{2,})\z/)
+
+LISTS.each_value do |f, _, g|
+  entries(f).each do |e|
+    d, suffix = parse(e)
+    next unless d && (d == domain || (suffix && domain.end_with?(".#{d}")))
+    next if d == domain && !suffix # точная запись не покрывает поддомены
+
+    puts "#{domain} уже есть: rules/#{f} (#{e}), группа «#{g}». Ничего не меняю."
+    exit
+  end
+end
+
+path = File.join(ROOT, 'rules', file)
+text = File.read(path, encoding: 'UTF-8')
+classical = entries(file).any? { |e| e.include?(',') }
+last = text.lines.reverse.find { |l| l.match?(/\A\s*- /) }
+line = "#{last[/\A\s*/]}- #{classical ? "DOMAIN-SUFFIX,#{domain}" : "'+.#{domain}'"}\n"
+puts "rules/#{file}: #{line.strip}  → группа «#{group}»"
+exit if dry
+
+run!('git', 'fetch', '-q')
+die 'есть незакоммиченные правки в этом списке, сначала разберитесь с ними' unless run!('git', 'status', '--porcelain', "rules/#{file}").empty?
+die 'в индексе git уже что-то лежит, сначала закоммитьте или уберите' unless run!('git', 'diff', '--cached', '--name-only').empty?
+die 'нужна ветка main' unless run!('git', 'rev-parse', '--abbrev-ref', 'HEAD').strip == 'main'
+die 'main расходится с origin/main, сначала push или pull' unless run!('git', 'rev-list', 'HEAD...origin/main').empty?
+
+begin
+  File.write(path, text.sub(/\n*\z/, "\n") + line)
+  want = entries(file).size
+  run!('ruby', 'scripts/validate.rb')
+  run!('git', 'commit', '-qm', "#{group}: #{domain}", '--', "rules/#{file}")
+rescue SystemExit
+  File.write(path, text)
+  warn 'Список возвращён в прежний вид.'
+  raise
+end
+run!('git', 'push', '-q', 'origin', 'main')
+puts 'запушено, жду, пока роутер подхватит (до 5 минут)…'
+
+deadline = Time.now + WAIT
+loop do
+  begin
+    api("/providers/rules/#{provider}", Net::HTTP::Put)
+    have = JSON.parse(api('/providers/rules').body)['providers'].dig(provider, 'ruleCount')
+    break if have == want
+  rescue StandardError => e
+    warn "роутер: #{e.class}"
+  end
+  die "роутер не подхватил список за #{WAIT / 60} минут. Правка в GitHub, он обновит его сам в течение суток." if Time.now > deadline
+  sleep 10
+end
+now = JSON.parse(api('/proxies').body)['proxies'].dig(group, 'now')
+puts "готово: #{domain} → «#{group}» → #{now}"
