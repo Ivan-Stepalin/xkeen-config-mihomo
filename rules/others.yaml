@@ -16,3 +16,4 @@ payload:
   # Cloudflare (группа Cloudflare на PASS) — режется ТСПУ на 16 КБ напрямую
   - DOMAIN-SUFFIX,kepigame.com
   - DOMAIN-SUFFIX,recomplauncher.com
+  - DOMAIN-SUFFIX,recompstore.com
